@@ -1,0 +1,434 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#181c1c"><title>Эндшпиль — шахматная студия</title><style>*{box-sizing:border-box}body{margin:0;background:#181c1c;color:#f5f2e9;font:16px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1144px;margin:auto;padding:0 32px}header{border-bottom:1px solid #393e3c}.mast{height:70px;display:flex;align-items:center;justify-content:space-between}.mast strong{font: bold 30px Georgia,serif;letter-spacing:-1.5px}.mast i{display:inline-grid;place-items:center;color:#222923;background:#c0db99;border-radius:6px;width:34px;height:34px;font:28px Georgia;margin-right:5px}.period{color:#bad799}.mast>span,small{color:#b8bfb7;font-size:14px}.headline,.cardhead,.player,.controls{display:flex;align-items:center}.headline{justify-content:space-between;padding:26px 0 21px}h1,h2,p{margin:0}h1{font:normal clamp(40px,5vw,62px)/1 Georgia,serif;letter-spacing:-2.6px}button,select{font:inherit}button{background:#282e2c;color:inherit;border:1px solid #49504b;border-radius:7px;padding:9px 15px;cursor:pointer}button:hover{filter:brightness(1.16)}button:disabled{opacity:.5;cursor:default}.layout{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(290px,1fr);gap:26px;margin-bottom:48px;align-items:start}.arena,article{border-radius:13px;border:1px solid #3b423e;background:#232826}.arena{padding:0 16px}.player{gap:10px;height:64px}.avatar,.mark{display:grid;place-items:center;background:#393f39;width:38px;height:38px;border-radius:8px;font:32px Georgia}.human{color:#d8e5ca}.player strong,.player small{display:block}.player small,.player select{font-size:13px}.player em{font:600 11px monospace;background:#394533;border:1px solid #53664a;color:#cee2b7;border-radius:4px;padding:2px 6px}.player select{background:transparent;color:#bdc5bb;border:0}.controls{margin-left:auto;gap:6px}.controls button{padding:2px 11px;font-size:23px}#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;overflow:hidden;border-radius:4px}.square{border:0;position:relative;border-radius:0;padding:0;display:grid;place-items:center;min-width:0;min-height:0}.light{background:#e0e1c9}.dark{background:#80947a}.square.last{box-shadow:inset 0 0 0 50px #edcf5460}.square.best,.square.selected{box-shadow:inset 0 0 0 4px #e4b754}.square.legal:after{content:'';position:absolute;width:24%;height:24%;border-radius:100%;background:#20382162}.piece{font:clamp(24px,5.4vw,66px)/1 Georgia,serif}.piece.white{color:#fff9e6;text-shadow:0 1px 2px #151d16}.piece.black{color:#222b25}.square img{width:85%;height:85%}aside{display:grid;gap:15px}article{padding:22px 24px}.coach{border-top:3px solid #b8d595}.mark{width:46px;height:46px;background:#bdd89a;color:#233422;font-size:36px}.cardhead{gap:12px}.cardhead small{font:11px monospace;letter-spacing:2px;color:#c0ceae}.cardhead h2{line-height:1.05}h2{font:normal 28px Georgia,serif;letter-spacing:-.7px}#score{margin-left:auto;font:15px monospace}.divider{border-top:1px solid #444a43;margin:18px 0}#status{font-weight:650}article p{color:#c0c6bd;margin:9px 0 16px}.accent,.upload{width:100%;font-weight:600}.accent{background:#c0db9c;color:#1b2719;border:0}.upload{border:1px dashed #687460;background:#2b322b}.upload:hover{background:#353f32}#line{font:15px/1.5 monospace;color:#d0dda9}#history{max-height:175px;overflow:auto;margin-top:12px;color:#c4cabf}#history:empty:after{content:'Здесь появятся ходы партии.';color:#a8afa6;font-size:14px}@media(max-width:760px){.wrap{padding:0 14px}.mast{height:56px}.mast>span{font-size:12px}.layout{grid-template-columns:1fr;gap:16px}.arena{padding:0 8px}.headline{padding:20px 0 16px}.piece{font-size:clamp(30px,9vw,64px)}.player{height:54px}article{padding:18px}.headline button{font-size:14px}}
+.coord-rank,.coord-file{position:absolute;font:bold 10px/1 system-ui;color:#42523d;pointer-events:none}.coord-rank{top:3px;left:3px}.coord-file{bottom:3px;right:3px}.dark .coord-rank,.dark .coord-file{color:#edf0dd}
+</style></head><body><header><div class="wrap mast"><strong><i>♞</i> Эндшпиль<span class="period">.</span></strong><span>Шахматная студия</span></div></header><main class="wrap"><div class="headline"><h1>За доской<span class="period">.</span></h1><button id="newgame">＋ Новая партия</button></div><div class="layout"><section class="arena"><div class="player"><b class="avatar">♞</b><div><strong>Stockfish</strong><small>Соперник</small></div><em>3200 Elo</em></div><div id="board" aria-label="Шахматная доска"></div><div class="player bottom"><b class="avatar human">♙</b><div><strong>Вы</strong><select id="side" aria-label="Ваш цвет"><option value="w">Белые</option><option value="b">Чёрные</option></select></div><div class="controls"><button id="undo" title="Отменить ход" aria-label="Отменить ход">↶</button><button id="flip" title="Перевернуть доску" aria-label="Перевернуть доску">⇅</button></div></div></section><aside><article class="coach"><div class="cardhead"><div class="mark">♞</div><div><small>STOCKFISH</small><h2>Тренер</h2></div><span id="score">—</span></div><div class="divider"></div><div id="status" role="status">Подготовка доски</div><p id="advice">Выберите фигуру, чтобы увидеть её ходы.</p><p id="line"></p><button id="hint" class="accent">✧ &nbsp; Подсказать ход</button></article><article><h2>Разбор по фото</h2><p>Загрузите снимок доски и разберите позицию с тренером.</p><button id="photo" class="upload">⊞ &nbsp; Загрузить фото</button></article><article><h2>История ходов</h2><div id="history" aria-live="polite"></div></article></aside></div></main><script>// Board photos stay on the device. The user confirms the reconstructed position.
+(() => {
+  const letters = 'KQRBNPkqrbnp';
+  const glyphs = '♔♕♖♗♘♙♚♛♜♝♞♟';
+  const names = ['Король','Ферзь','Ладья','Слон','Конь','Пешка'];
+  const glyph = p => glyphs[letters.indexOf(p)] || '';
+  const canvas = (w,h=w) => { const c=document.createElement('canvas'); c.width=w; c.height=h; return c };
+  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  // Convert a cell into a centered silhouette, second channel and brightness.
+  function signature(data,n) {
+    const corners=[];
+    for(const y of [2,3,n-4,n-3]) for(const x of [3,4,n-5,n-4]) {
+      const k=(y*n+x)*4; corners.push([...data.slice(k,k+3)]);
+    }
+    const bg=[0,1,2].map(c=>corners.map(v=>v[c]).sort((a,b)=>a-b)[8]);
+    const lum=(r,g,b)=>r*.299+g*.587+b*.114;
+    const pix=new Uint8Array(n*n), light=new Float32Array(n*n);
+    let x0=n,y0=n,x1=0,y1=0,count=0,total=0;
+    for(let y=2;y<n-2;y++) for(let x=2;x<n-2;x++) {
+      const i=y*n+x,k=4*i, r=data[k],g=data[k+1],b=data[k+2];
+      if(distance([r,g,b],bg)<47) continue;
+      pix[i]=1; light[i]=lum(r,g,b)/255; count++;total+=light[i];
+      x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+    }
+    const shape=[],tones=[];
+    for(let j=0;j<18;j++)for(let i=0;i<18;i++){
+      const x=x0+Math.floor((i+.5)*(x1-x0+1)/18),y=y0+Math.floor((j+.5)*(y1-y0+1)/18);
+      shape.push(pix[y*n+x]||0);tones.push(light[y*n+x]||0);
+    }
+    return {shape,tones,coverage:count/(n*n),height:(y1-y0+1)/n,width:(x1-x0+1)/n,brightness:count?total/count:0};
+  }
+  let refs;
+  function templates(){
+    if(refs)return refs;
+    refs=[];
+    const c=canvas(48),ctx=c.getContext('2d',{willReadFrequently:true});
+    for(const font of ['Georgia','DejaVu Sans','Arial Unicode MS','serif']) for(const p of letters){
+      const upper=p===p.toUpperCase();
+      for (const solid of [true,false]){
+        ctx.fillStyle='#a2ae93';ctx.fillRect(0,0,48,48);
+        ctx.font='43px '+font;ctx.textAlign='center';ctx.textBaseline='middle';
+        const symbol=glyph(solid?p.toLowerCase():p);
+        ctx.lineWidth=1.8;ctx.strokeStyle='#262823';ctx.strokeText(symbol,24,25);
+        ctx.fillStyle=upper?'#f4f0df':'#252822';ctx.fillText(symbol,24,25);
+        refs.push([p,signature(ctx.getImageData(0,0,48,48).data,48)]);
+      }
+    }
+    return refs;
+  }
+  function classify(s){
+    if(s.coverage<.046)return '';
+    let best=Infinity,result='';
+    for(const [piece,r] of templates()){
+      let sum=0;
+      for(let i=0;i<s.shape.length;i++)sum+=Math.abs(s.shape[i]-r.shape[i])+.30*Math.abs(s.tones[i]-r.tones[i]);
+      const score=sum/s.shape.length+.36*Math.abs(s.height-r.height)+.24*Math.abs(s.width-r.width)+.38*Math.abs(s.brightness-r.brightness);
+      if(score<best){best=score;result=piece;}
+    }
+    return result;
+  }
+  // Estimate an axis-aligned board by testing the alternating colours near cell corners.
+  function guess(c){
+    const ctx=c.getContext('2d',{willReadFrequently:true}),{data}=ctx.getImageData(0,0,c.width,c.height);
+    const w=c.width,h=c.height,m=Math.min(w,h);
+    const at=(x,y,k)=>data[4*(Math.min(h-1,Math.floor(y))*w+Math.min(w-1,Math.floor(x)))+k];
+    let best=-1,box=[0,0,m];
+    function test(x,y,size){
+      const cell=size/8, cols=[[],[]];
+      for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+        for(const offset of [.115,.885]){
+          const xx=x+(col+offset)*cell, yy=y+(row+offset)*cell;
+          cols[(row+col)%2].push([at(xx,yy,0),at(xx,yy,1),at(xx,yy,2)]);
+        }
+      }
+      const med=cols.map(g=>[0,1,2].map(k=>g.map(v=>v[k]).sort((a,b)=>a-b)[32]));
+      const contrast=distance(...med);
+      const error=cols.reduce((a,g,i)=>a+g.reduce((b,v)=>b+Math.min(contrast, distance(v,med[i])),0),0)/128;
+      const score=(contrast-2.8*error)*(.7+.3*size/m);
+      if(score>best){best=score;box=[x,y,size];}
+    }
+    for(let f=1;f>=.35;f-=.045){
+      const s=m*f,step=Math.max(4,s/12);
+      for(let y=0;y<h-s+step;y+=step) for(let x=0;x<w-s+step;x+=step)test(Math.min(x,w-s),Math.min(y,h-s),s);
+    }
+    const [px,py,ps]=box;
+    for(let ds=-.055;ds<=.055;ds+=.012)for(let ox=-.07;ox<=.07;ox+=.02)for(let oy=-.07;oy<=.07;oy+=.02){
+      const size=Math.min(m,ps*(1+ds));
+      test(Math.min(w-size,Math.max(0,px+ox*ps)),Math.min(h-size,Math.max(0,py+oy*ps)),size);
+    }
+    const [x,y,s]=box;
+    return [[x,y],[x+s,y],[x+s,y+s],[x,y+s]];
+  }
+  function scan(source,pts){
+    const [a,b,c,d]=pts,dx=b[0]-c[0],dy=b[1]-c[1],ex=d[0]-c[0],ey=d[1]-c[1];
+    const fx=a[0]-b[0]+c[0]-d[0],fy=a[1]-b[1]+c[1]-d[1],det=dx*ey-ex*dy;
+    if(Math.abs(det)<1)throw Error('Проверь углы доски.');
+    const g=(fx*ey-ex*fy)/det,h=(dx*fy-fx*dy)/det;
+    const data=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
+    const result=[],n=40;
+    for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+      const patch=new Uint8ClampedArray(n*n*4);
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+        const u=(col+(i+.5)/n)/8,v=(row+(j+.5)/n)/8,z=g*u+h*v+1;
+        const x=Math.round(((b[0]-a[0]+g*b[0])*u+(d[0]-a[0]+h*d[0])*v+a[0])/z);
+        const y=Math.round(((b[1]-a[1]+g*b[1])*u+(d[1]-a[1]+h*d[1])*v+a[1])/z);
+        const k=4*(Math.max(0,Math.min(source.height-1,y))*source.width+Math.max(0,Math.min(source.width-1,x)));
+        const t=4*(j*n+i); patch[t]=data[k];patch[t+1]=data[k+1];patch[t+2]=data[k+2];
+      }
+      result.push(classify(signature(patch,n)));
+    }
+    return result;
+  }
+  window.openPhoto=function(onFen){
+    const dialog=document.createElement('dialog');
+    dialog.style.cssText='width:min(900px,94vw);max-height:90dvh;box-sizing:border-box;padding:clamp(16px,3vw,30px);border:1px solid #66776b;border-radius:18px;background:#18231e;color:#f5f5e9;font:16px system-ui;color-scheme:dark';
+    dialog.innerHTML=`<style>
+    .pc-header,.pc-actions,.pc-line,.pc-tools{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.pc-header{justify-content:space-between}.pc-header h2{margin:0;font:600 28px Georgia,serif}.pc-meta{color:#c6d0c6;line-height:1.5}.pc-body{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.pc-photo{width:100%;height:auto;max-height:330px;object-fit:contain;background:#101713;cursor:crosshair}.pc-grid{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1}.pc-grid button{width:100%;height:100%;font:clamp(16px,4vw,38px)/1 Georgia,serif;color:#18221d;border:0;border-radius:0;padding:0}.pc-tools{margin:9px 0;gap:4px}.pc-tools button{font:23px/1 Georgia;padding:4px;min-width:29px}.pc-dialog button:not(.pc-square),.pc-dialog select,.pc-dialog input[type=file]{font-family:inherit;background:#2c3c32;color:#f1f2e4;border:1px solid #5b6d60;border-radius:7px;padding:7px 10px;cursor:pointer}.pc-actions{margin-top:16px}.pc-dialog .pc-go{background:#cfeb9b!important;color:#1b2920!important}.pc-dialog [aria-pressed=true]{outline:2px solid #d6edab}.pc-dialog [hidden]{display:none!important}.pc-close{font-size:19px}.pc-err{color:#ffce9e}@media(max-width:620px){.pc-body{grid-template-columns:1fr}.pc-photo{max-height:230px}.pc-grid{max-width:330px}.pc-grid button{font-size:28px}}
+    </style><div class="pc-dialog"><div class="pc-header"><h2>Позиция с фото</h2><button class="pc-close" aria-label="Закрыть">×</button></div><p class="pc-meta">Выбери снимок доски или скриншот партии. После распознавания можно исправить любую клетку.</p><input type="file" accept="image/*" aria-label="Загрузить фото доски"><p role="status" class="pc-status"></p><section hidden><div class="pc-body"><div><canvas class="pc-photo"></canvas><p class="pc-meta pc-instr"></p><button class="pc-corners">Указать углы</button></div><div><div class="pc-grid"></div><div class="pc-tools"></div><p class="pc-meta">Для исправления выбери фигуру и нажми на клетку.</p></div></div><div class="pc-line"><label>Снизу <select class="pc-orient"><option value="w">Белые</option><option value="b">Чёрные</option></select></label><label>Ход <select class="pc-turn"><option value="w">Белых</option><option value="b">Чёрных</option></select></label></div><details><summary>Рокировка и взятие на проходе</summary><div class="pc-line pc-rights"></div><label>Поле взятия на проходе <input class="pc-ep" maxlength="2" size="3" placeholder="—"></label></details><div class="pc-actions"><button class="pc-go">Разобрать позицию</button></div><p class="pc-err" role="alert"></p></section></div>`;
+    document.body.append(dialog);dialog.showModal();
+    const q=s=>dialog.querySelector(s);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});q('.pc-close').onclick=()=>dialog.close();
+    let src,pts=[],mark=false,pieces=[],brush='P',loadId=0;
+    const photo=q('.pc-photo'),section=q('section'),status=q('.pc-status'),err=q('.pc-err');
+    const draw=()=>{photo.width=src.width;photo.height=src.height;const ctx=photo.getContext('2d');ctx.drawImage(src,0,0);
+      if(!pts.length)return;ctx.strokeStyle='#ffbd40';ctx.fillStyle='#ffbd40';ctx.lineWidth=Math.max(2,src.width/210);ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(pts.length===4)ctx.closePath();ctx.stroke();for(const [x,y] of pts){ctx.beginPath();ctx.arc(x,y,ctx.lineWidth*1.65,0,7);ctx.fill();}};
+    const label=p=>p?(p===p.toUpperCase()?'Белые':'Чёрные')+' · '+names[letters.indexOf(p)%6]:'Очистить клетку';
+    const render=()=>{const grid=q('.pc-grid');grid.replaceChildren();pieces.forEach((p,i)=>{const b=document.createElement('button'),n=q('.pc-orient').value==='w'?i:63-i;
+      b.className='pc-square';b.style.background=((i%8+Math.floor(i/8))%2)?'#839a83':'#e4e9d3';b.textContent=glyph(p);b.title='abcdefgh'[n%8]+(8-Math.floor(n/8))+' · '+(p?label(p):'Пусто');b.setAttribute('aria-label',b.title);b.onclick=()=>{pieces[i]=brush;err.textContent='';render()};grid.append(b);});};
+    for(const p of [...letters,'']){const b=document.createElement('button');b.textContent=glyph(p)||'×';b.title=label(p);b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',p===brush);b.onclick=()=>{brush=p;q('.pc-tools').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};q('.pc-tools').append(b);}
+    for(const [i,k] of [...'KQkq'].entries()){const l=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.value=k;l.append(cb,['Белые O-O','Белые O-O-O','Чёрные O-O','Чёрные O-O-O'][i]);q('.pc-rights').append(l);}
+    const recognize=()=>{try{pieces=scan(src,pts);render();status.textContent='Проверь расстановку и укажи, чей ход.';q('.pc-instr').textContent='Рамка должна проходить по четырём углам игрового поля.';}catch(e){status.textContent=e.message}};
+    q('input[type=file]').onchange=async e=>{const f=e.target.files[0];if(!f)return;const id=++loadId;section.hidden=true;status.textContent='Распознаю позицию…';err.textContent='';const url=URL.createObjectURL(f);try{const img=new Image();img.src=url;await img.decode();if(id!==loadId||!dialog.open)return;const k=Math.min(1,850/Math.max(img.width,img.height));src=canvas(Math.max(1,Math.round(img.width*k)),Math.max(1,Math.round(img.height*k)));src.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,src.width,src.height);
+      const factor=Math.min(1,280/Math.max(src.width,src.height)),thumb=canvas(Math.max(1,Math.round(src.width*factor)),Math.max(1,Math.round(src.height*factor)));thumb.getContext('2d').drawImage(src,0,0,thumb.width,thumb.height);
+      pts=guess(thumb).map(([x,y])=>[x*src.width/thumb.width,y*src.height/thumb.height]);mark=false;section.hidden=false;draw();recognize();
+    }catch{status.textContent='Не удалось открыть фото. Попробуй PNG или JPEG.'}finally{URL.revokeObjectURL(url)}};
+    q('.pc-corners').onclick=()=>{mark=true;pts=[];draw();q('.pc-instr').textContent='Нажми углы по порядку: верхний левый, верхний правый, нижний правый, нижний левый.';};
+    photo.onclick=e=>{if(!mark)return;const r=photo.getBoundingClientRect(),scale=Math.min(r.width/src.width,r.height/src.height);const x=(e.clientX-r.left-(r.width-src.width*scale)/2)/scale,y=(e.clientY-r.top-(r.height-src.height*scale)/2)/scale;if(x<0||y<0||x>src.width||y>src.height)return;pts.push([x,y]);draw();if(pts.length===4){mark=false;recognize();}};
+    q('.pc-orient').onchange=render;
+    q('.pc-go').onclick=()=>{const arr=q('.pc-orient').value==='w'?[...pieces]:[...pieces].reverse();
+      if(mark||arr.length!==64){err.textContent='Сначала укажи все четыре угла доски.';return;}
+      if(['K','k'].some(k=>arr.filter(p=>p===k).length!==1)){err.textContent='На доске должен быть один белый и один чёрный король. Исправь расстановку.';return;}
+      if([...arr.slice(0,8),...arr.slice(56)].some(p=>p.toLowerCase()==='p')){err.textContent='Пешка не может стоять на первой или восьмой горизонтали.';return;}
+      const wk=arr.indexOf('K'),bk=arr.indexOf('k');if(Math.abs(wk%8-bk%8)<=1&&Math.abs((wk>>3)-(bk>>3))<=1){err.textContent='Короли не могут стоять на соседних клетках.';return;}
+      const rows=Array.from({length:8},(_,r)=>arr.slice(8*r,8*r+8).map(p=>p||'1').join('').replace(/1+/g,m=>m.length));
+      const turn=q('.pc-turn').value,rights=[...q('.pc-rights').querySelectorAll(':checked')].map(c=>c.value).join('')||'-',ep=q('.pc-ep').value.trim().toLowerCase()||'-';
+      if(ep!=='-'&&!new RegExp('^[a-h]'+(turn==='w'?'6':'3')+'$').test(ep)){err.textContent='Проверь поле для взятия на проходе.';return;}
+      try{const result=onFen([rows.join('/'),turn,rights,ep,'0','1'].join(' '));if(result===false)throw Error();dialog.close();}catch{err.textContent='Позиция недопустима. Проверь фигуры, рокировку и очередь хода.';}
+    };
+  };
+})();
+</script><script>const TrainerRules = (() => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const files = 'abcdefgh';
+  const names = 'pnbrqkPNBRQK';
+  const knight = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  const diag = [[1,1],[-1,-1],[1,-1],[-1,1]];
+  const axes = [[1,0],[0,1],[-1,0],[0,-1]];
+  const around = [...axes,...diag];
+  const color = piece => !piece ? '' : piece === piece.toUpperCase() ? 'w' : 'b';
+  const other = c => c === 'w' ? 'b' : 'w';
+  const sq = (x,y) => x >= 0 && x < 8 && y >= 0 && y < 8 ? 8*y+x : -1;
+  const name = i => files[i%8]+(8-Math.floor(i/8));
+  const idx = s => s && /^[a-h][1-8]$/.test(s) ? 8*(8-Number(s[1]))+files.indexOf(s[0]) : -1;
+  const shift = (i,dx,dy) => sq(i%8+dx,Math.floor(i/8)+dy);
+  function fromFen(fen) {
+    const [placement,turn,rights='-',ep='-',half='0',full='1'] = fen.trim().split(/\s+/);
+    const rows = placement.split('/').map(row=>row.replace(/[1-8]/g,n=>'.'.repeat(Number(n))));
+    if(rows.length!==8 || rows.some(row=>row.length!==8 || /[^.prnbqkPRNBQK]/.test(row)) || !['w','b'].includes(turn)) throw Error('Проверьте расстановку и очередь хода.');
+    const board = rows.join('').split('').map(p=>p==='.'?'':p);
+    if(['K','k'].some(k=>board.filter(p=>p===k).length!==1)) throw Error('На доске нужен один король каждого цвета.');
+    if(/[pP]/.test(rows[0]+rows[7])) throw Error('Пешка на крайней горизонтали должна превратиться в фигуру.');
+    const pos = {board,turn,rights:rights.replace('-',''),ep:idx(ep),half:Number(half)||0,full:Number(full)||1};
+    if(attacked(pos,board.indexOf(turn==='w'?'k':'K'),turn)) throw Error('Проверьте очередь хода: король другой стороны уже под шахом.');
+    return pos;
+  }
+  function fen(p) {
+    const rows = Array.from({length:8},(_,y)=>p.board.slice(y*8,y*8+8).map(v=>v||'.').join('').replace(/\.+/g,d=>String(d.length)));
+    return [rows.join('/'),p.turn,p.rights||'-',p.ep<0?'-':name(p.ep),p.half,p.full].join(' ');
+  }
+  function attacked(p,target,by) {
+    const expected = s => by==='w'?s.toUpperCase():s;
+    for(const dx of [-1,1]) if(p.board[shift(target,dx,by==='w'?1:-1)]===expected('p')) return true;
+    for(const [dx,dy] of knight) if(p.board[shift(target,dx,dy)]===expected('n')) return true;
+    for(const [dx,dy] of around) {
+      let i=shift(target,dx,dy);
+      if(p.board[i]===expected('k')) return true;
+      while(i>=0) {
+        const piece=p.board[i];
+        if(piece){if(piece===expected('q') || piece===expected(dx*dy?'b':'r')) return true;break;}
+        i=shift(i,dx,dy);
+      }
+    }
+    return false;
+  }
+  function pseudo(p) {
+    const result=[];
+    for(let from=0;from<64;from++){
+      const piece=p.board[from]; if(color(piece)!==p.turn) continue;
+      const type=piece.toLowerCase();
+      function add(to,extra={}) {
+        if(type==='p' && (to<8 || to>=56)) for(const promo of 'qrbn') result.push({from,to,promo,...extra});
+        else result.push({from,to,...extra});
+      }
+      if(type==='p'){
+        const dir=p.turn==='w'?-1:1;
+        const one=shift(from,0,dir),two=shift(from,0,2*dir);
+        if(one>=0 && !p.board[one]){
+          add(one);
+          if(Math.floor(from/8)===(p.turn==='w'?6:1) && !p.board[two]) add(two);
+        }
+        for(const dx of [-1,1]){
+          const to=shift(from,dx,dir);
+          if(to<0) continue;
+          if(color(p.board[to])===other(p.turn)) add(to);
+          else if(to===p.ep && !p.board[to] && p.board[to-dir*8]===(p.turn==='w'?'p':'P')) add(to,{ep:true});
+        }
+        continue;
+      }
+      const dirs=type==='n'?knight:type==='b'?diag:type==='r'?axes:around;
+      for(const [dx,dy] of dirs) {
+        let to=shift(from,dx,dy);
+        while(to>=0 && color(p.board[to])!==p.turn) {
+          add(to);
+          if(p.board[to] || type==='n' || type==='k') break;
+          to=shift(to,dx,dy);
+        }
+      }
+      if(type==='k' && from===(p.turn==='w'?60:4) && !attacked(p,from,other(p.turn))){
+        for(const direction of [1,-1]){
+          const right=direction===1?'k':'q',rook=from+(direction===1?3:-4);
+          if(!p.rights.includes(p.turn==='w'?right.toUpperCase():right) || p.board[rook] !== (p.turn==='w'?'R':'r')) continue;
+          let clear=true;
+          for(let i=from+direction;i!==rook;i+=direction) if(p.board[i]) clear=false;
+          if(clear && !attacked(p,from+direction,other(p.turn))) add(from+2*direction,{castle:direction});
+        }
+      }
+    }
+    return result;
+  }
+  function apply(p,m) {
+    const board=p.board.slice(),piece=board[m.from],victim=board[m.to];
+    board[m.from]=''; board[m.to]=m.promo?(p.turn==='w'?m.promo.toUpperCase():m.promo):piece;
+    if(m.ep) board[m.to+(p.turn==='w'?8:-8)]='';
+    if(m.castle) {const r=m.from+(m.castle===1?3:-4);board[m.from+m.castle]=board[r];board[r]='';}
+    let rights=p.rights;
+    if(piece==='K') rights=rights.replace(/[KQ]/g,''); if(piece==='k') rights=rights.replace(/[kq]/g,'');
+    for(const [i,c] of [[0,'q'],[7,'k'],[56,'Q'],[63,'K']]) if(m.from===i || m.to===i) rights=rights.replace(c,'');
+    return {board,turn:other(p.turn),rights,ep:piece.toLowerCase()==='p' && Math.abs(m.from-m.to)===16?(m.from+m.to)/2:-1,half:piece.toLowerCase()==='p'||victim?0:p.half+1,full:p.full+(p.turn==='b'?1:0)};
+  }
+  const check=p=>attacked(p,p.board.indexOf(p.turn==='w'?'K':'k'),other(p.turn));
+  const moves=p=>pseudo(p).filter(m=>{const n=apply(p,m);return !attacked(n,n.board.indexOf(p.turn==='w'?'K':'k'),n.turn);});
+  const uci=m=>name(m.from)+name(m.to)+(m.promo||'');
+  function san(p,m,legal=moves(p)){
+    const type=p.board[m.from].toUpperCase(),capture=!!p.board[m.to] || m.ep;
+    let text='';
+    if(m.castle) text=m.castle===1?'O-O':'O-O-O';
+    else {
+      if(type!=='P'){
+        text=type;
+        const others=legal.filter(x=>x.from!==m.from && x.to===m.to && p.board[x.from]===p.board[m.from]);
+        if(others.length) text+=others.every(x=>x.from%8!==m.from%8)?name(m.from)[0]:others.every(x=>Math.floor(x.from/8)!==Math.floor(m.from/8))?name(m.from)[1]:name(m.from);
+      }else if(capture) text=name(m.from)[0];
+      text+=(capture?'x':'')+name(m.to)+(m.promo?'='+m.promo.toUpperCase():'');
+    }
+    const next=apply(p,m);
+    return text+(check(next)?moves(next).length?'+':'#':'');
+  }
+  function insufficient(p){
+    const pieces=p.board.map((v,i)=>({t:v.toLowerCase(),i})).filter(x=>x.t && x.t!=='k');
+    if(pieces.length===0 || pieces.length===1 && 'bn'.includes(pieces[0].t)) return true;
+    return pieces.every(x=>x.t==='b') && new Set(pieces.map(x=>(x.i%8+Math.floor(x.i/8))%2)).size===1;
+  }
+  return {start,fromFen,fen,moves,apply,san,uci,check,insufficient,color,name,idx,other};
+})();
+</script><script>(() => {
+  const R=TrainerRules, $=id=>document.getElementById(id);
+  const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+  const russian={k:'король',q:'ферзь',r:'ладья',b:'слон',n:'конь',p:'пешка'};
+  const instrumental={k:'королём',q:'ферзём',r:'ладьёй',b:'слоном',n:'конём',p:'пешкой'};
+  let pos=R.fromFen(R.start),player='w',flipped=false,selected=-1,hinted=null;
+  let legal=R.moves(pos),past=[],ended='',thinking=false,serial=0,engine=null,ready=null;
+  const sameKey=p=>R.fen(p).split(' ').slice(0,4).join(' ');
+  function refresh(){
+    legal=R.moves(pos);
+    ended=!legal.length ? R.check(pos)?'Мат. Победа '+(pos.turn==='w'?'чёрных':'белых')+'.':'Ничья. Пат.' :
+      R.insufficient(pos)?'Ничья. Недостаточно материала.':pos.half>=100?'Ничья по правилу 50 ходов.':
+      past.filter(step=>sameKey(step.pos)===sameKey(pos)).length>=2?'Ничья. Троекратное повторение.':'';
+    $('status').textContent=ended || (pos.turn===player?'Ваш ход':'Ход Stockfish')+(R.check(pos)?' · Шах':'');
+    $('undo').disabled=!past.length;
+    $('hint').disabled=!!ended || thinking;
+    const history=[];
+    for(const step of past) {
+      if(step.pos.turn==='w') history.push(step.pos.full+'. '+step.san);
+      else if(!history.length) history.push(step.pos.full+'… '+step.san);
+      else history[history.length-1]+=' '+step.san;
+    }
+    $('history').textContent=history.join('   ');$('history').scrollTop=$('history').scrollHeight;
+    draw();
+  }
+  function draw(){
+    const fragment=document.createDocumentFragment(),last=past.at(-1)?.move;
+    for(let cell=0;cell<64;cell++){
+      const i=flipped?63-cell:cell,coord=R.name(i),piece=pos.board[i],el=document.createElement('button');
+      el.className='square '+((i%8+Math.floor(i/8))%2?'dark':'light');
+      if(i===selected) el.classList.add('selected');
+      if(selected>=0 && legal.some(m=>m.from===selected&&m.to===i)) el.classList.add('legal');
+      if(last && [last.from,last.to].includes(i)) el.classList.add('last');
+      if(hinted && [hinted.from,hinted.to].includes(i)) el.classList.add('best');
+      el.setAttribute('aria-label',coord+' '+(piece?(R.color(piece)==='w'?'Белые, ':'Чёрные, ')+russian[piece.toLowerCase()]:'пусто'));
+      if(piece) {
+        const span=document.createElement('span');span.className='piece '+(R.color(piece)==='w'?'white':'black');
+        span.textContent=glyph[piece.toLowerCase()]+'\uFE0E';el.append(span);
+      }
+      for(const [show,cl,txt] of [[cell%8===0,'coord-rank',coord[1]],[cell>=56,'coord-file',coord[0]]]) if(show){
+        const tag=document.createElement('span');tag.className=cl;tag.textContent=txt;el.append(tag);
+      }
+      el.onclick=()=>click(i);fragment.append(el);
+    }
+    $('board').replaceChildren(fragment);
+  }
+  function play(m) {
+    const notation=R.san(pos,m,legal);
+    past.push({pos,move:m,san:notation});pos=R.apply(pos,m);selected=-1;hinted=null;
+    $('line').textContent='';$('score').textContent='—';refresh();
+    if(ended) $('advice').textContent='Можно отменить ход и проверить другой вариант.';
+    else if(pos.turn!==player) search('play');
+    else $('advice').textContent='Stockfish сыграл '+notation+'. Выберите фигуру или попросите подсказку.';
+  }
+  function click(i){
+    if(ended || pos.turn!==player) return;
+    const options=legal.filter(m=>m.from===selected && m.to===i);
+    if(options.length){
+      let m=options[0];
+      if(options.length>1){
+        const raw=prompt('Превращение пешки. Введите Q (ферзь), R (ладья), B (слон) или N (конь).','Q');
+        if(!raw) return;
+        m=options.find(v=>v.promo===raw.trim().toLowerCase());if(!m)return;
+      }
+      cancel();play(m);return;
+    }
+    selected=selected!==i && R.color(pos.board[i])===player?i:-1;draw();
+  }
+  function cancel(){
+    ++serial;thinking=false;
+    if(engine && engine.task){engine.terminate();engine=null;ready=null;}
+  }
+  function initEngine(){
+    if(ready) return ready;
+    const wasm='https://cdn.jsdelivr.net/npm/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.wasm';
+    const script=wasm.replace(/\.wasm$/,'.js');
+    const bootstrap=URL.createObjectURL(new Blob(['importScripts('+JSON.stringify(script)+');'],{type:'text/javascript'}));
+    const worker=new Worker(bootstrap+'#'+encodeURIComponent(wasm));engine=worker;
+    let supports3200=false;
+    ready=new Promise((resolve,reject)=>{
+      const fail=()=>{clearTimeout(timer);URL.revokeObjectURL(bootstrap);worker.terminate();if(engine===worker){engine=null;ready=null;}reject(Error('load'));};
+      const timer=setTimeout(fail,90000);worker.onerror=fail;
+      worker.onmessage=({data})=>{
+        if(typeof data==='string' && data.startsWith('option name UCI_Elo ')){
+          const range=data.match(/min (\d+) max (\d+)/);supports3200=!!range && Number(range[1])<=3200 && Number(range[2])>=3200;
+        }else if(data==='uciok'){
+          worker.postMessage('setoption name Skill Level value 20');if(supports3200)worker.postMessage('setoption name UCI_Elo value 3200');worker.postMessage('setoption name UCI_LimitStrength value '+supports3200);worker.postMessage('setoption name Hash value 64');worker.postMessage('isready');
+        }else if(data==='readyok'){clearTimeout(timer);URL.revokeObjectURL(bootstrap);resolve(worker);}
+      };worker.postMessage('uci');
+    });
+    return ready;
+  }
+  function advice(m){
+    const next=R.apply(pos,m),piece=pos.board[m.from].toLowerCase();
+    let message='Сыграйте '+instrumental[piece]+' с '+R.name(m.from)+' на '+R.name(m.to)+'.';
+    if(m.castle) return 'Сделайте '+(m.castle===1?'короткую':'длинную')+' рокировку. Король уйдёт на '+R.name(m.to)+'.';
+    if(m.promo) message+=' Превратите пешку в фигуру '+m.promo.toUpperCase()+'.';
+    if(R.check(next)) return message+(R.moves(next).length?' Сопернику придётся ответить на шах.':' Это мат.');
+    if(pos.board[m.to] || m.ep) return message+' Этот ход забирает фигуру соперника'+(m.ep?' взятием на проходе.':'.');
+    if('nb'.includes(piece) && [0,7].includes(Math.floor(m.from/8))) return message+' Вы вводите фигуру в игру с начальной горизонтали.';
+    return message+' Посмотрите ожидаемый ответ соперника в варианте ниже.';
+  }
+  async function search(kind){
+    if(thinking || ended) return;
+    const id=++serial;thinking=true;refresh();
+    $('advice').textContent=ready?'Stockfish рассчитывает варианты…':'Загружается шахматный движок…';
+    $('line').textContent='';
+    const fail=()=>{if(id!==serial)return;cancel();$('advice').textContent='Не удалось запустить Stockfish. Проверьте интернет и нажмите кнопку, чтобы повторить.';$('hint').textContent='Повторить расчёт';refresh();};
+    try{
+      const w=await initEngine();if(serial!==id)return;
+      w.task=true;
+      let pv=[],evaluation='—';
+      const timer=setTimeout(fail,60000);
+      w.onerror=()=>{clearTimeout(timer);fail();};
+      w.onmessage=({data})=>{
+        if(serial!==id || typeof data!=='string')return;
+        if(data.startsWith('info ')){
+          const line=data.match(/\bpv (.+)/),score=data.match(/\bscore (cp|mate) (-?\d+)/);
+          if(line)pv=line[1].trim().split(/\s+/);
+          if(score){const n=Number(score[2])*(pos.turn==='w'?1:-1);evaluation=score[1]==='mate'?'M'+n:(n>0?'+':'')+(n/100).toFixed(2);}
+        }
+        if(!data.startsWith('bestmove '))return;
+        clearTimeout(timer);w.task=false;thinking=false;
+        const best=data.split(' ')[1],move=legal.find(m=>R.uci(m)===best);
+        if(!move){fail();return;}
+        $('hint').textContent='✧  Подсказать ход';
+        if(kind==='play'){play(move);return;}
+        hinted=move;selected=-1;$('advice').textContent=advice(move);$('score').textContent=evaluation;
+        const continuation=[];let branch=pos;
+        for(const token of (pv[0]===best?pv:[best]).slice(0,6)){
+          const list=R.moves(branch),m=list.find(v=>R.uci(v)===token);if(!m)break;
+          continuation.push((branch.turn==='w'?branch.full+'. ':!continuation.length?branch.full+'… ':'')+R.san(branch,m,list));branch=R.apply(branch,m);
+        }
+        $('line').textContent=continuation.join(' ');refresh();
+      };
+      $('advice').textContent='Stockfish рассчитывает варианты…';
+      const initial=past.length?past[0].pos:pos,log=past.map(x=>R.uci(x.move)).join(' ');
+      w.postMessage('position fen '+R.fen(initial)+(log?' moves '+log:''));w.postMessage('go movetime 3800');
+    }catch{fail();}
+  }
+  function load(p,side){
+    cancel();pos=p;player=side;flipped=side==='b';selected=-1;hinted=null;past=[];$('side').value=side;
+    $('hint').textContent='✧  Подсказать ход';$('advice').textContent='Выберите фигуру, чтобы увидеть её ходы.';$('line').textContent='';$('score').textContent='—';refresh();
+    if(pos.turn!==player && !ended)search('play');
+  }
+  $('hint').onclick=()=>search(pos.turn===player?'hint':'play');
+  $('flip').onclick=()=>{flipped=!flipped;draw();};
+  $('undo').onclick=()=>{
+    if(!past.length)return;cancel();do{pos=past.pop().pos;}while(past.length && pos.turn!==player);
+    hinted=null;selected=-1;$('advice').textContent='Ход отменён. Можно проверить другой вариант.';$('line').textContent='';$('score').textContent='—';refresh();
+    if(pos.turn!==player && !ended)search('play');
+  };
+  $('newgame').onclick=()=>load(R.fromFen(R.start),player);
+  $('side').onchange=()=>load(R.fromFen(R.start),$('side').value);
+  $('photo').onclick=()=>window.openPhoto(fen=>{const p=R.fromFen(fen);load(p,p.turn);if(!ended)search('hint');return true;});
+  load(pos,player);
+})();
+</script></body></html>
