@@ -73,6 +73,9 @@ header{color:#efeee8}
 #archive label{display:block;font-size:14px}
 #preview{width:min(100%,36dvh);aspect-ratio:1;margin:0 auto 12px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
 #preview span{display:grid;place-items:center;min-width:0;min-height:0}
+#plyNav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+#plyNav button{padding:7px 10px}
+#plyStatus{font-size:13px;text-align:center}
 #preview svg{width:94%;height:94%}
 #archive .tools,#libraryTools{display:flex;flex-wrap:wrap}
 #resumeGame,#writeGame{background:#547339;flex:1}
@@ -86,6 +89,7 @@ header{color:#efeee8}
 <div id="savedPanel">
 <label>Сохранено в этом браузере<select id="gameList"></select></label>
 <div id="preview" aria-hidden="true"></div>
+<div id="plyNav"><button id="plyBack" aria-label="Предыдущий ход">←</button><span id="plyStatus" role="status"></span><button id="plyForward" aria-label="Следующий ход">→</button></div>
 <label>Продолжить с позиции<select id="gamePly"></select></label>
 <label>Играть за<select id="gameColor"><option value="w">Белых</option><option value="b">Чёрных</option></select></label>
 <div class="tools"><button id="resumeGame">Продолжить</button><button id="deleteGame">Удалить</button></div>
@@ -8301,9 +8305,12 @@ globalThis.MasterEngine = (() => {
    slide(move.from,move.to);
    if(move.castle){const short=move.to>move.from;slide(short?move.from+3:move.from-4,short?move.to-1:move.to+1);}
  }
+ function gameResult(pos,line,legal){
+   let repeat=line.filter(s=>R.fen(s.pos).split(' ').slice(0,4).join(' ')===R.fen(pos).split(' ').slice(0,4).join(' ')).length;
+   return !legal.length?(R.check(pos)?'Мат. Победа '+(pos.turn==='w'?'чёрных':'белых'):'Пат. Ничья'):R.insufficient(pos)?'Ничья. Недостаточно материала':pos.half>=100?'Ничья по правилу 50 ходов':repeat>=2?'Ничья при повторении позиции':'';
+ }
  function render(){
-   legal=R.moves(pos);let repeat=history.filter(s=>R.fen(s.pos).split(' ').slice(0,4).join(' ')===R.fen(pos).split(' ').slice(0,4).join(' ')).length;
-   finished=!legal.length?(R.check(pos)?'Мат. Победа '+(pos.turn==='w'?'чёрных':'белых'):'Пат. Ничья'):R.insufficient(pos)?'Ничья. Недостаточно материала':pos.half>=100?'Ничья по правилу 50 ходов':repeat>=2?'Ничья при повторении позиции':'';
+   legal=R.moves(pos);finished=gameResult(pos,history,legal);
    $('castleControls').hidden=actor!=='human'&&!pilot;
    for(const [direction,id] of [[1,'shortCastle'],[-1,'longCastle']]){
      const button=$(id);
@@ -8397,16 +8404,21 @@ globalThis.MasterEngine = (() => {
  let games=[], positions=[], entries=[];
  if(pilot)$('libraryTools').style.display='none';
  function previewGame(){
-   const board=$('preview'), point=positions[Number(plyList.value)];
+   const ply=plyList.selectedIndex, point=positions[ply], last=entries[ply-1]?.move;
+   const board=$('preview'), result=gameResult(point,entries.slice(0,ply),R.moves(point));
+   $('plyBack').disabled=ply===0;
+   $('plyForward').disabled=ply===entries.length;
+   $('plyStatus').textContent=result||((point.turn==='w'?'Ход белых':'Ход чёрных')+' · '+ply+' из '+entries.length);
    board.replaceChildren();
    const black=$('gameColor').value==='b';
    for(let j=0;j<64;j++){
      const cell=document.createElement('span'), piece=point.board[black?63-j:j];
      cell.style.background=(j+(j>>3))%2?'#779556':'#ebecd0';
+     if(last&&[last.from,last.to].includes(black?63-j:j))cell.style.background=(j+(j>>3))%2?'#baca44':'#f6f669';
      if(piece)cell.append(pieceIcon(piece));
      board.append(cell);
    }
-   $('resumeGame').textContent=R.moves(point).length?'Продолжить':'Открыть позицию';
+   $('resumeGame').textContent=result?'Открыть позицию':'Продолжить';
  }
  function selectGame(){
    const game=games[gameList.selectedIndex];
@@ -8477,6 +8489,12 @@ globalThis.MasterEngine = (() => {
    writeGames([game,...games],'Партия сохранена в этом браузере.');
  };
  gameList.onchange=selectGame;
+ for(const [id,delta] of [['plyBack',-1],['plyForward',1]]){
+   $(id).onclick=()=>{
+     plyList.selectedIndex=Math.max(0,Math.min(entries.length,plyList.selectedIndex+delta));
+     previewGame();
+   };
+ }
  plyList.onchange=$('gameColor').onchange=previewGame;
  $('deleteGame').onclick=()=>{
    const index=gameList.selectedIndex;
@@ -8497,6 +8515,7 @@ globalThis.MasterEngine = (() => {
    changeProfile(document.querySelector('[data-profile="'+profile+'"]'));
    mode('human');
    trainingStatus();
+   if(!finished&&pos.turn!==player)search(false);
  };
  $('new').onclick=()=>start(R.start,$('side').value);$('side').onchange=$('new').onclick;$('flip').onclick=()=>{flipped=!flipped;render();};
  $('undo').onclick=()=>{
